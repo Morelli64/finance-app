@@ -477,6 +477,23 @@ private fun SocialIconButton(
 }
 
 @Composable
+private fun SocialIconButton(
+    background: Brush,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    Box(
+        modifier = modifier
+            .size(52.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(background),
+        contentAlignment = Alignment.Center
+    ) {
+        content()
+    }
+}
+
+@Composable
 private fun SocialLoginRow() {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(

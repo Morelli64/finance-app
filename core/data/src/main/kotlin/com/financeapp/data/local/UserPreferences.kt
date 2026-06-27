@@ -54,7 +54,7 @@ class UserPreferences(
         EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
     )
 
-    val emailCredentials: Flow<EmailCredentials?> = flow {
+    val emailCredentials: Flow<EmailCredentials?> = kotlinx.coroutines.flow.flow {
         val email = encryptedPrefs.getString(KEY_REGISTERED_EMAIL, null)
         val hash = encryptedPrefs.getString(KEY_PASSWORD_HASH, null)
         emit(if (email != null && hash != null) EmailCredentials(email, hash) else null)
@@ -70,11 +70,11 @@ class UserPreferences(
         )
     }
 
-    val isAuthenticated: Flow<Boolean> = flow {
+    val isAuthenticated: Flow<Boolean> = kotlinx.coroutines.flow.flow {
         emit(encryptedPrefs.getBoolean(KEY_IS_AUTHENTICATED, false))
     }
 
-    val biometricEnabled: Flow<Boolean> = flow {
+    val biometricEnabled: Flow<Boolean> = kotlinx.coroutines.flow.flow {
         emit(encryptedPrefs.getBoolean(KEY_BIOMETRIC_ENABLED, false))
     }
 
@@ -202,9 +202,5 @@ class UserPreferences(
         val factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
         val hash = factory.generateSecret(spec).encoded
         return hash.joinToString("") { "%02x".format(it) }
-    }
-
-    private fun <T> flow(block: suspend () -> T): Flow<T> = kotlinx.coroutines.flow.flow {
-        emit(block())
     }
 }
