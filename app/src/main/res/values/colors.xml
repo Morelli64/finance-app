@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Primary -->
+    <color name="primary">#FF1B6B4A</color>
+    <color name="on_primary">#FFFFFFFF</color>
+    <color name="primary_container">#FFA1F2C3</color>
+    <color name="on_primary_container">#FF002110</color>
+
+    <!-- Secondary -->
+    <color name="secondary">#FF4C5C68</color>
+    <color name="on_secondary">#FFFFFFFF</color>
+    <color name="secondary_container">#FFD1DFEC</color>
+    <color name="on_secondary_container">#FF091928</color>
+
+    <!-- Tertiary -->
+    <color name="tertiary">#FF7B5260</color>
+    <color name="on_tertiary">#FFFFFFFF</color>
+    <color name="tertiary_container">#FFFFD9E3</color>
+    <color name="on_tertiary_container">#FF311019</color>
+
+    <!-- Error -->
+    <color name="error">#FFBA1A1A</color>
+    <color name="on_error">#FFFFFFFF</color>
+    <color name="error_container">#FFFFDAD6</color>
+    <color name="on_error_container">#FF410002</color>
+
+    <!-- Background & Surface -->
+    <color name="background">#FFFBFDF8</color>
+    <color name="on_background">#FF191C1A</color>
+    <color name="surface">#FFFBFDF8</color>
+    <color name="on_surface">#FF191C1A</color>
+    <color name="surface_variant">#FFDBE5DD</color>
+    <color name="on_surface_variant">#FF404943</color>
+
+    <!-- Outline -->
+    <color name="outline">#FF707973</color>
+    <color name="outline_variant">#FFBFC9C1</color>
+
+    <!-- Semantic -->
+    <color name="income">#FF1B6B4A</color>
+    <color name="expense">#FFBA1A1A</color>
+    <color name="transfer">#FF4C5C68</color>
+    <color name="warning">#FFFF8F00</color>
+</resources>

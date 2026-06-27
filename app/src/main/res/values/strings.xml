@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FinanceApp</string>
+
+    <!-- Auth -->
+    <string name="auth_biometric_title">Autenticação Biométrica</string>
+    <string name="auth_biometric_subtitle">Use sua impressão digital para acessar</string>
+    <string name="auth_pin_title">Digite seu PIN</string>
+    <string name="auth_pin_setup">Configure seu PIN</string>
+    <string name="auth_pin_confirm">Confirme seu PIN</string>
+    <string name="auth_pin_mismatch">PINs não conferem</string>
+    <string name="auth_pin_wrong">PIN incorreto</string>
+    <string name="auth_login">Entrar</string>
+    <string name="auth_unlock">Desbloquear</string>
+    <string name="auth_use_biometric">Usar biometria</string>
+
+    <!-- Navigation -->
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_transactions">Transações</string>
+    <string name="nav_budgets">Orçamentos</string>
+    <string name="nav_reports">Relatórios</string>
+    <string name="nav_accounts">Contas</string>
+    <string name="nav_goals">Metas</string>
+    <string name="nav_settings">Configurações</string>
+
+    <!-- Common -->
+    <string name="common_save">Salvar</string>
+    <string name="common_cancel">Cancelar</string>
+    <string name="common_delete">Excluir</string>
+    <string name="common_edit">Editar</string>
+    <string name="common_add">Adicionar</string>
+    <string name="common_loading">Carregando…</string>
+    <string name="common_error">Erro</string>
+    <string name="common_retry">Tentar novamente</string>
+    <string name="common_confirm">Confirmar</string>
+    <string name="common_search">Buscar</string>
+    <string name="common_filter">Filtrar</string>
+    <string name="common_no_data">Nenhum dado encontrado</string>
+
+    <!-- Transaction -->
+    <string name="transaction_add">Nova transação</string>
+    <string name="transaction_description">Descrição</string>
+    <string name="transaction_amount">Valor</string>
+    <string name="transaction_category">Categoria</string>
+    <string name="transaction_account">Conta</string>
+    <string name="transaction_date">Data</string>
+    <string name="transaction_note">Observação</string>
+    <string name="transaction_type">Tipo</string>
+    <string name="transaction_expense">Despesa</string>
+    <string name="transaction_income">Receita</string>
+    <string name="transaction_transfer">Transferência</string>
+    <string name="transaction_recurring">Recorrente</string>
+    <string name="transaction_attachment">Anexo</string>
+
+    <!-- Account -->
+    <string name="account_balance">Saldo</string>
+    <string name="account_type">Tipo de conta</string>
+
+    <!-- Budget -->
+    <string name="budget_spent">Gasto</string>
+    <string name="budget_remaining">Restante</string>
+    <string name="budget_limit">Limite</string>
+
+    <!-- Goal -->
+    <string name="goal_progress">Progresso</string>
+    <string name="goal_target">Meta</string>
+    <string name="goal_saved">Economizado</string>
+
+    <!-- Report -->
+    <string name="report_income_vs_expense">Receitas vs Despesas</string>
+    <string name="report_by_category">Por categoria</string>
+    <string name="report_by_month">Por mês</string>
+    <string name="report_export">Exportar</string>
+
+    <!-- Settings -->
+    <string name="settings_theme">Tema</string>
+    <string name="settings_currency">Moeda</string>
+    <string name="settings_security">Segurança</string>
+    <string name="settings_backup">Backup</string>
+    <string name="settings_about">Sobre</string>
+</resources>
