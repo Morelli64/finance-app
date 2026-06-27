@@ -116,7 +116,10 @@ fun AccountListScreen(
                             .padding(padding)
                             .padding(16.dp)
                     ) {
-                        items(state.accounts) { account ->
+                        items(
+                            items = state.accounts,
+                            key = { it.id.value }
+                        ) { account ->
                             AccountItem(
                                 account = account,
                                 onClick = { onAccountClick(account.id.value) }

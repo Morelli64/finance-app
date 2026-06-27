@@ -79,6 +79,7 @@ dependencies {
     implementation(project(":feature:auth"))
     implementation(project(":feature:account"))
     implementation(project(":feature:budget"))
+    implementation(project(":feature:dashboard"))
     implementation(project(":feature:goal"))
     implementation(project(":feature:report"))
     implementation(project(":feature:settings"))
@@ -92,9 +93,6 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.material3)
     implementation(libs.material.icons.extended)
-    implementation(libs.accompanist.permissions)
-    implementation(libs.accompanist.systemuicontroller)
-    implementation(libs.accompanist.pager)
     implementation(libs.coil.compose)
 
     // Biometric

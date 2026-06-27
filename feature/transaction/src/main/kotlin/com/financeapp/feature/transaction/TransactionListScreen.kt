@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
@@ -34,6 +33,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.paging.LoadState
+import androidx.paging.compose.collectAsLazyPagingItems
 import com.financeapp.domain.model.Transaction
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -44,7 +45,8 @@ fun TransactionListScreen(
     onBackClick: () -> Unit,
     viewModel: TransactionViewModel = hiltViewModel()
 ) {
-    val state by viewModel.listState.collectAsState()
+    val pagedTransactions = viewModel.pagedTransactions.collectAsLazyPagingItems()
+    val listState by viewModel.listState.collectAsState()
 
     LaunchedEffect(Unit) {
         viewModel.onIntent(TransactionIntent.LoadTransactions)
@@ -72,30 +74,46 @@ fun TransactionListScreen(
             }
         }
     ) { padding ->
-        when (val s = state) {
-            is TransactionListState.Loading -> {
-                Column(
-                    modifier = Modifier.fillMaxSize().padding(padding),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Text("Carregando...")
-                }
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(16.dp)
+        ) {
+            val currentState = listState
+            if (currentState is TransactionListState.Success) {
+                SummaryRow(
+                    income = currentState.totalIncome.toString(),
+                    expense = currentState.totalExpense.toString(),
+                    balance = currentState.balance.toString()
+                )
+                Spacer(modifier = Modifier.height(16.dp))
             }
-            is TransactionListState.Success -> {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(padding)
-                        .padding(16.dp)
-                ) {
-                    SummaryRow(
-                        income = s.totalIncome.toString(),
-                        expense = s.totalExpense.toString(),
-                        balance = s.balance.toString()
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    if (s.transactions.isEmpty()) {
+
+            when (pagedTransactions.loadState.refresh) {
+                is LoadState.Loading -> {
+                    Column(
+                        modifier = Modifier.fillMaxSize(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text("Carregando...")
+                    }
+                }
+                is LoadState.Error -> {
+                    Column(
+                        modifier = Modifier.fillMaxSize(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            text = "Erro ao carregar transações",
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+                is LoadState.NotLoading -> {
+                    if (pagedTransactions.itemCount == 0) {
                         Column(
                             modifier = Modifier.fillMaxSize(),
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -110,26 +128,33 @@ fun TransactionListScreen(
                         LazyColumn(
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            items(s.transactions) { transaction ->
-                                TransactionItem(
-                                    transaction = transaction,
-                                    onClick = { onTransactionClick(transaction.id.value) }
-                                )
+                            items(
+                                count = pagedTransactions.itemCount,
+                                key = { index ->
+                                    pagedTransactions.peek(index)?.id?.value ?: index.toString()
+                                }
+                            ) { index ->
+                                val transaction = pagedTransactions[index]
+                                if (transaction != null) {
+                                    TransactionItem(
+                                        transaction = transaction,
+                                        onClick = { onTransactionClick(transaction.id.value) }
+                                    )
+                                }
+                            }
+
+                            if (pagedTransactions.loadState.append is LoadState.Loading) {
+                                item {
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally
+                                    ) {
+                                        Text("Carregando mais...")
+                                    }
+                                }
                             }
                         }
                     }
-                }
-            }
-            is TransactionListState.Error -> {
-                Column(
-                    modifier = Modifier.fillMaxSize().padding(padding),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Text(
-                        text = s.message,
-                        color = MaterialTheme.colorScheme.error
-                    )
                 }
             }
         }

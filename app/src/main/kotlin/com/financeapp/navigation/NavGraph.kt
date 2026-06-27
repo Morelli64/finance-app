@@ -16,6 +16,7 @@ import com.financeapp.feature.auth.PinVerifyScreen
 import com.financeapp.feature.budget.BudgetCreateScreen
 import com.financeapp.feature.budget.BudgetDetailScreen
 import com.financeapp.feature.budget.BudgetListScreen
+import com.financeapp.feature.dashboard.DashboardScreen
 import com.financeapp.feature.goal.GoalCreateScreen
 import com.financeapp.feature.goal.GoalDetailScreen
 import com.financeapp.feature.goal.GoalListScreen
@@ -25,7 +26,6 @@ import com.financeapp.feature.transaction.TransactionCreateScreen
 import com.financeapp.feature.transaction.TransactionDetailScreen
 import com.financeapp.feature.transaction.TransactionEditScreen
 import com.financeapp.feature.transaction.TransactionListScreen
-import com.financeapp.ui.dashboard.DashboardScreen
 
 @Composable
 fun NavGraph(

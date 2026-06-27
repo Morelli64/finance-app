@@ -2,8 +2,14 @@ package com.financeapp.feature.transaction
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.PagingData
+import androidx.paging.cachedIn
+import androidx.paging.map
 import com.financeapp.common.model.Id
 import com.financeapp.common.model.Money
+import com.financeapp.domain.model.Category
 import com.financeapp.domain.model.Transaction
 import com.financeapp.domain.model.TransactionFilter
 import com.financeapp.domain.model.TransactionType
@@ -16,6 +22,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -31,6 +38,20 @@ class TransactionViewModel @Inject constructor(
 
     private val _listState = MutableStateFlow<TransactionListState>(TransactionListState.Loading)
     val listState: StateFlow<TransactionListState> = _listState.asStateFlow()
+
+    val pagedTransactions: StateFlow<PagingData<Transaction>> = Pager(
+        config = PagingConfig(
+            pageSize = 20,
+            enablePlaceholders = false,
+            prefetchDistance = 5
+        ),
+        pagingSourceFactory = { transactionRepository.getTransactionsPagingSource() }
+    ).flow
+        .cachedIn(viewModelScope)
+        .catch { e ->
+            _listState.value = TransactionListState.Error(e.message ?: "Erro ao carregar transações")
+        }
+        .stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5_000), PagingData.empty())
 
     private val _formState = MutableStateFlow<TransactionFormState>(TransactionFormState.Idle)
     val formState: StateFlow<TransactionFormState> = _formState.asStateFlow()
@@ -69,7 +90,7 @@ class TransactionViewModel @Inject constructor(
         viewModelScope.launch {
             transactionRepository.observeAll(TransactionFilter())
                 .catch { e ->
-                    _listState.value = TransactionListState.Error(e.message ?: "Erro ao carregar transações")
+                    _listState.value = TransactionListState.Error(e.message ?: "Erro ao carregar transacoes")
                 }
                 .collect { result ->
                     result.fold(
@@ -94,15 +115,11 @@ class TransactionViewModel @Inject constructor(
             _detailState.value = TransactionDetailState(isLoading = true)
             transactionRepository.getById(id).fold(
                 onSuccess = { transaction ->
-                    _detailState.value = TransactionDetailState(
-                        isLoading = false,
-                        transaction = transaction
-                    )
+                    _detailState.value = TransactionDetailState(isLoading = false, transaction = transaction)
                 },
                 onFailure = { error ->
                     _detailState.value = TransactionDetailState(
-                        isLoading = false,
-                        error = error.message ?: "Erro ao carregar transação"
+                        isLoading = false, error = error.message ?: "Erro ao carregar transacao"
                     )
                 }
             )
@@ -147,57 +164,41 @@ class TransactionViewModel @Inject constructor(
     private fun loadFormData() {
         viewModelScope.launch {
             val categories = categoryRepository.getAll().fold(
-                onSuccess = { it },
-                onFailure = { emptyList() }
+                onSuccess = { it }, onFailure = { emptyList() }
             )
             val accounts = accountRepository.getAll().fold(
-                onSuccess = { it },
-                onFailure = { emptyList() }
+                onSuccess = { it }, onFailure = { emptyList() }
             )
-            updateForm {
-                copy(categories = categories, accounts = accounts)
-            }
+            updateForm { copy(categories = categories, accounts = accounts) }
         }
     }
 
     private fun saveTransaction() {
         val data = _formData.value
         val errors = mutableMapOf<String, String>()
-
-        if (data.description.isBlank()) errors["description"] = "Descrição é obrigatória"
-        if (data.amount.isBlank()) errors["amount"] = "Valor é obrigatório"
-        if (data.accountId.isBlank()) errors["account"] = "Conta é obrigatória"
-
-        if (errors.isNotEmpty()) {
-            updateForm { copy(errors = errors) }
-            return
-        }
+        if (data.description.isBlank()) errors["description"] = "Descricao e obrigatoria"
+        if (data.amount.isBlank()) errors["amount"] = "Valor e obrigatorio"
+        if (data.accountId.isBlank()) errors["account"] = "Conta e obrigatoria"
+        if (errors.isNotEmpty()) { updateForm { copy(errors = errors) }; return }
 
         viewModelScope.launch {
             _formState.value = TransactionFormState.Saving
-            val sanitizedAmount = data.amount
-                .replace(".", "")
-                .replace(",", ".")
+            val sanitizedAmount = data.amount.replace(".", "").replace(",", ".")
             val amount = try {
                 Money.fromString(sanitizedAmount)
             } catch (e: Exception) {
-                updateForm { copy(errors = mapOf("amount" to "Valor inválido")) }
-                _formState.value = TransactionFormState.Error("Valor inválido")
+                updateForm { copy(errors = mapOf("amount" to "Valor invalido")) }
+                _formState.value = TransactionFormState.Error("Valor invalido")
                 return@launch
             }
             val transaction = Transaction(
-                description = data.description,
-                amount = amount,
+                description = data.description, amount = amount,
                 type = if (data.isExpense) TransactionType.Expense else TransactionType.Income,
-                categoryId = data.categoryId?.let { Id(it) },
-                accountId = Id(data.accountId),
-                date = data.date,
-                note = data.note.ifBlank { "" },
-                isRecurring = data.isRecurring
+                categoryId = data.categoryId?.let { Id(it) }, accountId = Id(data.accountId),
+                date = data.date, note = data.note.ifBlank { "" }, isRecurring = data.isRecurring
             )
             val result = if (editingTransactionId != null) {
-                val updatedTransaction = transaction.copy(id = editingTransactionId!!)
-                transactionRepository.update(updatedTransaction)
+                transactionRepository.update(transaction.copy(id = editingTransactionId!!))
             } else {
                 transactionRepository.insert(transaction)
             }

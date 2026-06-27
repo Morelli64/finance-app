@@ -1,5 +1,6 @@
 package com.financeapp.data.local.dao
 
+import androidx.paging.PagingSource
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
@@ -49,6 +50,9 @@ interface TransactionDao {
 
     @Query("SELECT * FROM transactions WHERE isRecurring = 1 AND isDeleted = 0 AND (recurringEndDate IS NULL OR recurringEndDate >= :date) ORDER BY dateTime")
     suspend fun getRecurringDue(date: LocalDate): List<TransactionEntity>
+
+    @Query("SELECT * FROM transactions WHERE isDeleted = 0 ORDER BY dateTime DESC")
+    fun observeAllPaged(): PagingSource<Int, TransactionEntity>
 
     @Query("SELECT * FROM transactions WHERE isDeleted = 0 ORDER BY dateTime DESC LIMIT :limit OFFSET :offset")
     suspend fun getPaged(limit: Int, offset: Int): List<TransactionEntity>

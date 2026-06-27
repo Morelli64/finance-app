@@ -30,11 +30,9 @@ class AuthViewModel @Inject constructor(
     private val _effects = Channel<AuthEffect>(Channel.BUFFERED)
     val effects = _effects.receiveAsFlow()
 
-    private var storedPin: String? = null
     private var firstPin: String? = null
-    private var pinAttempts = 0
     private val maxPinAttempts = 5
-    private var loggedInEmail: String? = null
+    private val lockoutDurationMs = 5 * 60 * 1000L // 5 minutos
 
     fun onIntent(intent: AuthIntent) {
         when (intent) {
@@ -56,16 +54,57 @@ class AuthViewModel @Inject constructor(
         }
     }
 
+    fun onBiometricResult(success: Boolean) {
+        if (success) {
+            userPreferences.setAuthenticated(true)
+            _state.value = AuthState.Authenticated
+            viewModelScope.launch { _effects.send(AuthEffect.NavigateToDashboard) }
+        } else {
+            if (userPreferences.hasPin()) {
+                _state.value = AuthState.PinRequired
+            } else {
+                _state.value = AuthState.PinEntry()
+            }
+        }
+    }
+
     private fun handleInitialize() {
         viewModelScope.launch {
             delay(300)
 
+            val alreadyAuthenticated = userPreferences.isAuthenticated.first()
+            if (alreadyAuthenticated) {
+                _state.value = AuthState.Authenticated
+                _effects.send(AuthEffect.NavigateToDashboard)
+                return@launch
+            }
+
+            val hasPin = userPreferences.hasPin()
+            val bioEnabled = userPreferences.biometricEnabled.first()
             val credentials = userPreferences.emailCredentials.first()
-            _state.value = AuthState.EmailLogin(
-                isRegistration = credentials == null,
-                deviceEmail = getDeviceEmail(),
-                email = credentials?.email ?: getDeviceEmail()
-            )
+
+            when {
+                credentials == null -> {
+                    _state.value = AuthState.EmailLogin(
+                        isRegistration = true,
+                        deviceEmail = getDeviceEmail(),
+                        email = getDeviceEmail()
+                    )
+                }
+                bioEnabled && hasPin -> {
+                    _state.value = AuthState.BiometricAvailable
+                }
+                hasPin -> {
+                    _state.value = AuthState.PinRequired
+                }
+                else -> {
+                    _state.value = AuthState.EmailLogin(
+                        isRegistration = false,
+                        deviceEmail = getDeviceEmail(),
+                        email = credentials.email
+                    )
+                }
+            }
         }
     }
 
@@ -77,24 +116,33 @@ class AuthViewModel @Inject constructor(
                     subtitle = "Use sua impressão digital para acessar"
                 )
             )
-            val success = true
-            if (success) {
-                _state.value = AuthState.Authenticated
-                _effects.send(AuthEffect.NavigateToDashboard)
-            } else {
-                _state.value = AuthState.PinRequired
-            }
         }
     }
 
     private fun handlePinEntry(pin: String) {
-        if (storedPin == pin) {
+        if (userPreferences.isLockedOut()) {
+            val remaining = userPreferences.getLockoutRemainingSeconds()
+            _state.value = AuthState.Locked
+            viewModelScope.launch {
+                _effects.send(AuthEffect.ShowError(
+                    "Conta bloqueada. Tente novamente em ${remaining / 60}m ${remaining % 60}s"
+                ))
+            }
+            return
+        }
+
+        val valid = userPreferences.verifyPin(pin)
+        if (valid) {
+            userPreferences.resetPinAttempts()
+            userPreferences.setAuthenticated(true)
             _state.value = AuthState.Authenticated
             viewModelScope.launch { _effects.send(AuthEffect.NavigateToDashboard) }
         } else {
-            pinAttempts++
-            val remaining = maxPinAttempts - pinAttempts
+            val attempts = userPreferences.incrementPinAttempts()
+            val remaining = maxPinAttempts - attempts
             if (remaining <= 0) {
+                val lockoutUntil = System.currentTimeMillis() + lockoutDurationMs
+                userPreferences.setLockout(lockoutUntil)
                 _state.value = AuthState.Locked
                 viewModelScope.launch { _effects.send(AuthEffect.AppLocked) }
             } else {
@@ -110,10 +158,13 @@ class AuthViewModel @Inject constructor(
 
     private fun handlePinConfirm(pin: String) {
         if (firstPin == pin) {
-            storedPin = pin
+            userPreferences.setPin(pin)
+            userPreferences.setAuthenticated(true)
+            userPreferences.setBiometricEnabled(true)
             _state.value = AuthState.Authenticated
             viewModelScope.launch { _effects.send(AuthEffect.NavigateToDashboard) }
         } else {
+            firstPin = null
             _state.value = AuthState.PinSetup(step = PinSetupStep.CREATE)
         }
     }
@@ -127,7 +178,7 @@ class AuthViewModel @Inject constructor(
     }
 
     private fun handleUnlock() {
-        pinAttempts = 0
+        userPreferences.resetPinAttempts()
         _state.value = AuthState.PinEntry()
     }
 
@@ -195,22 +246,27 @@ class AuthViewModel @Inject constructor(
         viewModelScope.launch {
             if (current.isRegistration) {
                 userPreferences.saveEmailCredentials(current.email, current.password)
+                _state.value = AuthState.PinSetup(step = PinSetupStep.CREATE)
             } else {
                 val valid = userPreferences.validateCredentials(current.email, current.password)
                 if (!valid) {
                     _state.value = current.copy(error = "Email ou senha inválidos")
                     return@launch
                 }
+                if (userPreferences.hasPin()) {
+                    _state.value = AuthState.PinRequired
+                } else {
+                    userPreferences.setAuthenticated(true)
+                    _state.value = AuthState.Authenticated
+                    _effects.send(AuthEffect.NavigateToDashboard)
+                }
             }
-            loggedInEmail = current.email
-            _state.value = AuthState.Authenticated
-            _effects.send(AuthEffect.NavigateToDashboard)
         }
     }
 
     private fun handleSkipEmail() {
-        val hasPin = storedPin != null
-        _state.value = if (hasPin) AuthState.BiometricAvailable else AuthState.PinSetup()
+        val hasPin = userPreferences.hasPin()
+        _state.value = if (hasPin) AuthState.PinRequired else AuthState.PinSetup()
     }
 
     private fun getDeviceEmail(): String {
@@ -218,7 +274,7 @@ class AuthViewModel @Inject constructor(
             val accountManager = AccountManager.get(context)
             val accounts = accountManager.getAccountsByType("com.google")
             accounts.firstOrNull()?.name ?: ""
-        } catch (_: Exception) {
+        } catch (_: SecurityException) {
             ""
         }
     }

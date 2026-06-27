@@ -26,7 +26,10 @@ object DataStoreModule {
 
     @Provides
     @Singleton
-    fun provideUserPreferences(dataStore: DataStore<Preferences>): UserPreferences {
-        return UserPreferences(dataStore)
+    fun provideUserPreferences(
+        dataStore: DataStore<Preferences>,
+        @ApplicationContext context: Context
+    ): UserPreferences {
+        return UserPreferences(dataStore, context)
     }
 }

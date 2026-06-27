@@ -6,7 +6,10 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.compose.rememberNavController
 import com.financeapp.navigation.NavGraph
 import com.financeapp.ui.theme.FinanceAppTheme
@@ -21,9 +24,12 @@ class MainActivity : ComponentActivity() {
             FinanceAppTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     val navController = rememberNavController()
+                    val authViewModel: MainAuthViewModel = hiltViewModel()
+                    val isAuthenticated by authViewModel.isAuthenticated.collectAsState()
+
                     NavGraph(
                         navController = navController,
-                        isAuthenticated = false
+                        isAuthenticated = isAuthenticated
                     )
                 }
             }

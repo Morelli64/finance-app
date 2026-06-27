@@ -12,6 +12,9 @@ dependencies {
     implementation(libs.room.paging)
     ksp(libs.room.compiler)
 
+    // Paging
+    implementation(libs.paging.runtime.ktx)
+
     // DataStore
     implementation(libs.datastore.preferences)
     implementation(libs.datastore.core)

@@ -16,11 +16,12 @@ room = "2.6.1"
 datastore = "1.1.1"
 navigation = "2.8.2"
 hilt = "2.51.1"
-koin = "4.0.0"
 coil = "2.6.0"
 mpandroidchart = "3.1.0"
 composeCharts = "1.0.0-alpha04"
-accompanist = "0.32.0"
+coil = "2.6.0"
+mpandroidchart = "3.1.0"
+composeCharts = "1.0.0-alpha04"
 biometric = "1.2.0-alpha04"
 securityCrypto = "1.1.0-alpha06"
 workmanager = "2.9.0"
@@ -77,22 +78,12 @@ hilt-android = { group = "com.google.dagger", name = "hilt-android", version.ref
 hilt-compiler = { group = "com.google.dagger", name = "hilt-compiler", version.ref = "hilt" }
 hilt-navigation-compose = { group = "androidx.hilt", name = "hilt-navigation-compose", version = "1.2.0" }
 
-# DI - Koin (alternativa)
-koin-android = { group = "io.insert-koin", name = "koin-android", version.ref = "koin" }
-koin-androidx-compose = { group = "io.insert-koin", name = "koin-androidx-compose", version.ref = "koin" }
-koin-androidx-viewmodel = { group = "io.insert-koin", name = "koin-androidx-viewmodel", version.ref = "koin" }
-
 # Image Loading
 coil-compose = { group = "io.coil-kt", name = "coil-compose", version.ref = "coil" }
 
 # Charts
 mpandroidchart = { group = "com.github.PhilJay", name = "MPAndroidChart", version.ref = "mpandroidchart" }
 compose-charts = { group = "org.jeandroid", name = "compose-charts", version.ref = "composeCharts" }
-
-# Accompanist (Permissions, System UI Controller, etc)
-accompanist-permissions = { group = "com.google.accompanist", name = "accompanist-permissions", version.ref = "accompanist" }
-accompanist-systemuicontroller = { group = "com.google.accompanist", name = "accompanist-systemuicontroller", version.ref = "accompanist" }
-accompanist-pager = { group = "com.google.accompanist", name = "accompanist-pager", version.ref = "accompanist" }
 
 # Biometric Auth
 biometric = { group = "androidx.biometric", name = "biometric", version.ref = "biometric" }

@@ -1,4 +1,4 @@
-package com.financeapp.ui.dashboard
+package com.financeapp.feature.dashboard
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -28,11 +28,16 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import java.util.Currency
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -42,8 +47,13 @@ fun DashboardScreen(
     onNavigateToAccounts: () -> Unit,
     onNavigateToGoals: () -> Unit,
     onNavigateToReports: () -> Unit,
-    onNavigateToSettings: () -> Unit
+    onNavigateToSettings: () -> Unit,
+    viewModel: DashboardViewModel = hiltViewModel()
 ) {
+    val state by viewModel.uiState.collectAsState()
+    val currency = Currency.getInstance(state.defaultCurrency)
+    val locale = Locale("pt", "BR")
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -74,7 +84,7 @@ fun DashboardScreen(
                 DashboardCard(
                     icon = Icons.Default.AccountBalance,
                     title = "Saldo Total",
-                    value = "0,00",
+                    value = state.totalBalance.toFormattedString(currency, locale),
                     color = MaterialTheme.colorScheme.primary
                 )
             }
@@ -87,14 +97,14 @@ fun DashboardScreen(
                     DashboardCard(
                         icon = Icons.Default.TrendingUp,
                         title = "Receitas",
-                        value = "0,00",
+                        value = state.totalIncome.toFormattedString(currency, locale),
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.weight(1f)
                     )
                     DashboardCard(
                         icon = Icons.Default.TrendingUp,
                         title = "Despesas",
-                        value = "0,00",
+                        value = state.totalExpense.toFormattedString(currency, locale),
                         color = MaterialTheme.colorScheme.error,
                         modifier = Modifier.weight(1f)
                     )

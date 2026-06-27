@@ -26,7 +26,8 @@ object DatabaseModule {
             context,
             AppDatabase::class.java,
             AppDatabase.DATABASE_NAME
-        ).fallbackToDestructiveMigration()
+        )
+            .addMigrations(*AppDatabase.ALL_MIGRATIONS)
             .build()
     }
 

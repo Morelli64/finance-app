@@ -1,5 +1,6 @@
 package com.financeapp.domain.repository
 
+import androidx.paging.PagingData
 import com.financeapp.common.model.Id
 import com.financeapp.common.model.Result
 import com.financeapp.domain.model.Transaction
@@ -11,6 +12,7 @@ interface TransactionRepository {
     suspend fun getById(id: Id<Transaction>): Result<Transaction?>
     suspend fun getAll(filter: TransactionFilter): Result<List<Transaction>>
     fun observeAll(filter: TransactionFilter): Flow<Result<List<Transaction>>>
+    fun getTransactionsPagingSource(): androidx.paging.PagingSource<Int, Transaction>
     suspend fun getSummary(filter: TransactionFilter): Result<TransactionSummary>
     fun observeSummary(filter: TransactionFilter): Flow<Result<TransactionSummary>>
     suspend fun insert(transaction: Transaction): Result<Transaction>

@@ -15,7 +15,6 @@ dependencies {
     // Compose
     implementation(libs.androidx.activity.compose)
     implementation(libs.material3)
-    implementation(libs.accompanist.pager)
 
     // Hilt
     implementation(libs.hilt.android)

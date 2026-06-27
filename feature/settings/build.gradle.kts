@@ -16,8 +16,6 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.material3)
     implementation(libs.material.icons.extended)
-    implementation(libs.accompanist.permissions)
-    implementation(libs.accompanist.systemuicontroller)
 
     // Hilt
     implementation(libs.hilt.android)

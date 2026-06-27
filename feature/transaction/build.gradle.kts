@@ -10,7 +10,6 @@ dependencies {
     // Compose & UI
     implementation(libs.androidx.activity.compose)
     implementation(libs.material3)
-    implementation(libs.accompanist.permissions)
     implementation(libs.coil.compose)
 
     // Paging

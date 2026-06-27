@@ -9,6 +9,7 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.datetime)
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
+    implementation(libs.paging.runtime.ktx)
 
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.mockk)

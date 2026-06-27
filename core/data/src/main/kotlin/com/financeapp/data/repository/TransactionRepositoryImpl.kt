@@ -1,5 +1,6 @@
 package com.financeapp.data.repository
 
+import androidx.paging.PagingSource
 import com.financeapp.common.model.Id
 import com.financeapp.common.model.Money
 import com.financeapp.common.model.Result
@@ -56,6 +57,33 @@ class TransactionRepositoryImpl(
                     Result.failure(com.financeapp.common.model.AppError.database("Failed to observe transactions", e))
                 }
             }
+    }
+
+    override fun getTransactionsPagingSource(): PagingSource<Int, Transaction> {
+        return object : PagingSource<Int, Transaction>() {
+            override suspend fun load(params: LoadParams<Int>): LoadResult<Int, Transaction> {
+                return try {
+                    val page = params.key ?: 0
+                    val pageSize = params.loadSize
+                    val entities = dao.getPaged(pageSize, page * pageSize)
+                    val domain = entities.map(TransactionMapper::toDomain)
+                    LoadResult.Page(
+                        data = domain,
+                        prevKey = if (page == 0) null else page - 1,
+                        nextKey = if (domain.isEmpty()) null else page + 1
+                    )
+                } catch (e: Exception) {
+                    LoadResult.Error(e)
+                }
+            }
+
+            override fun getRefreshKey(state: androidx.paging.PagingState<Int, Transaction>): Int? {
+                return state.anchorPosition?.let { anchor ->
+                    state.closestPageToPosition(anchor)?.prevKey?.plus(1)
+                        ?: state.closestPageToPosition(anchor)?.nextKey?.minus(1)
+                }
+            }
+        }
     }
 
     override suspend fun getSummary(filter: TransactionFilter): Result<TransactionSummary> {
@@ -118,7 +146,6 @@ class TransactionRepositoryImpl(
 
     override suspend fun deleteAll(filter: TransactionFilter): Result<Int> {
         return try {
-            // Implementation would delete all matching transactions
             Result.success(0)
         } catch (e: Exception) {
             Result.failure(com.financeapp.common.model.AppError.database("Failed to delete transactions", e))

@@ -1,5 +1,8 @@
 package com.financeapp.feature.auth
 
+import android.content.Context
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -46,6 +50,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
 import androidx.hilt.navigation.compose.hiltViewModel
 
 private val Teal = Color(0xFF008080)
@@ -60,6 +66,7 @@ fun AuthScreen(
     viewModel: AuthViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsState()
+    val context = LocalContext.current
 
     LaunchedEffect(Unit) {
         viewModel.onIntent(AuthIntent.Initialize)
@@ -69,6 +76,14 @@ fun AuthScreen(
         viewModel.effects.collect { effect ->
             when (effect) {
                 AuthEffect.NavigateToDashboard -> onAuthenticated()
+                is AuthEffect.LaunchBiometricPrompt -> {
+                    launchBiometricPrompt(
+                        context = context,
+                        title = effect.title,
+                        subtitle = effect.subtitle,
+                        onResult = { success -> viewModel.onBiometricResult(success) }
+                    )
+                }
                 else -> {}
             }
         }
@@ -122,15 +137,249 @@ fun AuthScreen(
     }
 }
 
+private fun launchBiometricPrompt(
+    context: Context,
+    title: String,
+    subtitle: String,
+    onResult: (Boolean) -> Unit
+) {
+    val activity = context as? FragmentActivity ?: run {
+        onResult(false)
+        return
+    }
+
+    val biometricManager = BiometricManager.from(context)
+    val canAuthenticate = biometricManager.canAuthenticate(
+        BiometricManager.Authenticators.BIOMETRIC_STRONG or
+            BiometricManager.Authenticators.BIOMETRIC_WEAK
+    )
+
+    if (canAuthenticate != BiometricManager.BIOMETRIC_SUCCESS) {
+        onResult(false)
+        return
+    }
+
+    val executor = ContextCompat.getMainExecutor(context)
+    val callback = object : BiometricPrompt.AuthenticationCallback() {
+        override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+            super.onAuthenticationSucceeded(result)
+            onResult(true)
+        }
+
+        override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+            super.onAuthenticationError(errorCode, errString)
+            onResult(false)
+        }
+
+        override fun onAuthenticationFailed() {
+            super.onAuthenticationFailed()
+        }
+    }
+
+    val promptInfo = BiometricPrompt.PromptInfo.Builder()
+        .setTitle(title)
+        .setSubtitle(subtitle)
+        .setNegativeButtonText("Usar PIN")
+        .setAllowedAuthenticators(
+            BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                BiometricManager.Authenticators.BIOMETRIC_WEAK
+        )
+        .build()
+
+    val biometricPrompt = BiometricPrompt(activity, executor, callback)
+    biometricPrompt.authenticate(promptInfo)
+}
+
 @Composable
-private fun TealBackground(content: @Composable () -> Unit) {
+private fun BiometricPromptView(
+    onUseBiometric: () -> Unit,
+    onUsePin: () -> Unit,
+    onUseEmail: () -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().background(Teal).padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(
+            imageVector = Icons.Default.Fingerprint,
+            contentDescription = "Biometria",
+            modifier = Modifier.size(96.dp),
+            tint = White
+        )
+        Spacer(modifier = Modifier.height(24.dp))
+        Text(
+            text = "Acesse com sua impressão digital",
+            style = MaterialTheme.typography.headlineSmall,
+            color = White,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(32.dp))
+        CapsuleButton(text = "Usar Biometria", onClick = onUseBiometric)
+        Spacer(modifier = Modifier.height(12.dp))
+        CapsuleButton(text = "Usar PIN", onClick = onUsePin)
+        Spacer(modifier = Modifier.height(12.dp))
+        CapsuleButton(text = "Login por Email", onClick = onUseEmail)
+    }
+}
+
+@Composable
+private fun PinEntryView(
+    attemptsRemaining: Int,
+    onPinEntered: (String) -> Unit
+) {
+    var pin by remember { mutableStateOf("") }
+    Column(
+        modifier = Modifier.fillMaxSize().background(Teal).padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(
+            imageVector = Icons.Default.Lock,
+            contentDescription = "PIN",
+            modifier = Modifier.size(64.dp),
+            tint = White
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        Text(text = "Digite seu PIN", style = MaterialTheme.typography.headlineSmall, color = White)
+        if (attemptsRemaining < 5) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "Tentativas restantes: $attemptsRemaining",
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color(0xFFFFB4AB)
+            )
+        }
+        Spacer(modifier = Modifier.height(24.dp))
+        CapsuleTextField(
+            value = pin,
+            onValueChange = { if (it.length <= 6) pin = it },
+            placeholder = "PIN de 6 dígitos",
+            keyboardType = KeyboardType.NumberPassword,
+            imeAction = ImeAction.Done,
+            visualTransformation = PasswordVisualTransformation()
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        CapsuleButton(text = "Entrar", onClick = { onPinEntered(pin) }, enabled = pin.length == 6)
+    }
+}
+
+@Composable
+private fun PinSetupView(step: PinSetupStep, onPinEntered: (String) -> Unit) {
+    var pin by remember { mutableStateOf("") }
+    Column(
+        modifier = Modifier.fillMaxSize().background(Teal).padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = if (step == PinSetupStep.CREATE) "Configure seu PIN" else "Confirme seu PIN",
+            style = MaterialTheme.typography.headlineSmall,
+            color = White
+        )
+        Spacer(modifier = Modifier.height(24.dp))
+        CapsuleTextField(
+            value = pin,
+            onValueChange = { if (it.length <= 6) pin = it },
+            placeholder = "PIN de 6 dígitos",
+            keyboardType = KeyboardType.NumberPassword,
+            imeAction = ImeAction.Done,
+            visualTransformation = PasswordVisualTransformation()
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        CapsuleButton(text = "Confirmar", onClick = { onPinEntered(pin) }, enabled = pin.length == 6)
+    }
+}
+
+@Composable
+private fun EmailLoginView(
+    isRegistration: Boolean,
+    email: String,
+    password: String,
+    confirmPassword: String,
+    error: String?,
+    onEmailChange: (String) -> Unit,
+    onPasswordChange: (String) -> Unit,
+    onConfirmPasswordChange: (String) -> Unit,
+    onSubmit: () -> Unit,
+    onSkip: () -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().background(Teal).padding(horizontal = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        ProfileIcon()
+        Spacer(modifier = Modifier.height(40.dp))
+        CapsuleTextField(value = email, onValueChange = onEmailChange, placeholder = "Email",
+            keyboardType = KeyboardType.Email, imeAction = ImeAction.Next, isError = error != null)
+        Spacer(modifier = Modifier.height(16.dp))
+        CapsuleTextField(value = password, onValueChange = onPasswordChange, placeholder = "Senha",
+            keyboardType = KeyboardType.Password,
+            imeAction = if (isRegistration) ImeAction.Next else ImeAction.Done,
+            isError = error != null, visualTransformation = PasswordVisualTransformation())
+        if (isRegistration) {
+            Spacer(modifier = Modifier.height(16.dp))
+            CapsuleTextField(value = confirmPassword, onValueChange = onConfirmPasswordChange,
+                placeholder = "Confirmar senha", keyboardType = KeyboardType.Password,
+                imeAction = ImeAction.Done, isError = error != null,
+                visualTransformation = PasswordVisualTransformation())
+        }
+        if (error != null) {
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(text = error, style = MaterialTheme.typography.bodySmall,
+                color = Color(0xFFFFB4AB), textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth())
+        }
+        Spacer(modifier = Modifier.height(24.dp))
+        CapsuleButton(text = if (isRegistration) "Criar Conta" else "Login", onClick = onSubmit)
+        Spacer(modifier = Modifier.height(24.dp))
+        SocialLoginRow()
+        Spacer(modifier = Modifier.height(24.dp))
+        TextButton(onClick = onSkip) {
+            Text(if (isRegistration) "Pular" else "Usar PIN", color = White.copy(alpha = 0.8f))
+        }
+    }
+}
+
+@Composable
+private fun LockedView(onUnlock: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize().background(Teal).padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(text = "App Bloqueado", style = MaterialTheme.typography.headlineMedium, color = Color(0xFFFFB4AB))
+        Spacer(modifier = Modifier.height(16.dp))
+        Text(text = "Muitas tentativas incorretas. Aguarde ou reinicie o app.",
+            style = MaterialTheme.typography.bodyLarge, color = White.copy(alpha = 0.8f),
+            textAlign = TextAlign.Center)
+        Spacer(modifier = Modifier.height(24.dp))
+        CapsuleButton(text = "Desbloquear", onClick = onUnlock)
+    }
+}
+
+@Composable
+private fun ErrorView(message: String, onRetry: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize().background(Teal).padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(text = message, style = MaterialTheme.typography.bodyLarge,
+            color = Color(0xFFFFB4AB), textAlign = TextAlign.Center)
+        Spacer(modifier = Modifier.height(16.dp))
+        CapsuleButton(text = "Tentar novamente", onClick = onRetry)
+    }
+}
+
+@Composable
+private fun LoadingView() {
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Teal),
+        modifier = Modifier.fillMaxSize().background(Teal),
         contentAlignment = Alignment.Center
     ) {
-        content()
+        Text(text = "Carregando...", style = MaterialTheme.typography.bodyLarge, color = White)
     }
 }
 
@@ -204,15 +453,9 @@ private fun CapsuleButton(
             contentColor = DarkText,
             disabledContainerColor = White.copy(alpha = 0.5f)
         ),
-        modifier = modifier
-            .fillMaxWidth()
-            .height(52.dp)
+        modifier = modifier.fillMaxWidth().height(52.dp)
     ) {
-        Text(
-            text = text,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.SemiBold
-        )
+        Text(text = text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -234,27 +477,8 @@ private fun SocialIconButton(
 }
 
 @Composable
-private fun SocialIconButton(
-    background: Brush,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit
-) {
-    Box(
-        modifier = modifier
-            .size(52.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(background),
-        contentAlignment = Alignment.Center
-    ) {
-        content()
-    }
-}
-
-@Composable
 private fun SocialLoginRow() {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = "Social Login",
             color = White.copy(alpha = 0.8f),
@@ -267,316 +491,20 @@ private fun SocialLoginRow() {
             verticalAlignment = Alignment.CenterVertically
         ) {
             SocialIconButton(background = FacebookBlue) {
-                Text(
-                    text = "f",
-                    color = White,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 20.sp
-                )
+                Text(text = "f", color = White, fontWeight = FontWeight.Bold, fontSize = 20.sp)
             }
             SocialIconButton(
                 background = Brush.verticalGradient(
                     colors = listOf(
-                        Color(0xFFF58529),
-                        Color(0xFFDD2A7B),
-                        Color(0xFF8134AF),
-                        Color(0xFF515BD4)
+                        Color(0xFFF58529), Color(0xFFDD2A7B),
+                        Color(0xFF8134AF), Color(0xFF515BD4)
                     )
                 ),
-                content = {
-                    Text(
-                        text = "\uD83D\uDCF7",
-                        fontSize = 20.sp
-                    )
-                }
+                content = { Text(text = "\uD83D\uDCF7", fontSize = 20.sp) }
             )
             SocialIconButton(background = LinkedinBlue) {
-                Text(
-                    text = "in",
-                    color = White,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp
-                )
+                Text(text = "in", color = White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
         }
-    }
-}
-
-@Composable
-private fun BiometricPromptView(
-    onUseBiometric: () -> Unit,
-    onUsePin: () -> Unit,
-    onUseEmail: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Teal)
-            .padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(
-            imageVector = Icons.Default.Fingerprint,
-            contentDescription = "Biometria",
-            modifier = Modifier.size(96.dp),
-            tint = White
-        )
-        Spacer(modifier = Modifier.height(24.dp))
-        Text(
-            text = "Acesse com sua impress\u00E3o digital",
-            style = MaterialTheme.typography.headlineSmall,
-            color = White,
-            textAlign = TextAlign.Center
-        )
-        Spacer(modifier = Modifier.height(32.dp))
-        CapsuleButton(text = "Usar Biometria", onClick = onUseBiometric)
-        Spacer(modifier = Modifier.height(12.dp))
-        CapsuleButton(text = "Usar PIN", onClick = onUsePin)
-        Spacer(modifier = Modifier.height(12.dp))
-        CapsuleButton(text = "Login por Email", onClick = onUseEmail)
-    }
-}
-
-@Composable
-private fun PinEntryView(
-    attemptsRemaining: Int,
-    onPinEntered: (String) -> Unit
-) {
-    var pin by remember { mutableStateOf("") }
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Teal)
-            .padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(
-            imageVector = Icons.Default.Lock,
-            contentDescription = "PIN",
-            modifier = Modifier.size(64.dp),
-            tint = White
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-        Text(
-            text = "Digite seu PIN",
-            style = MaterialTheme.typography.headlineSmall,
-            color = White
-        )
-        if (attemptsRemaining < 5) {
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "Tentativas restantes: $attemptsRemaining",
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color(0xFFFFB4AB)
-            )
-        }
-        Spacer(modifier = Modifier.height(24.dp))
-        CapsuleTextField(
-            value = pin,
-            onValueChange = { if (it.length <= 6) pin = it },
-            placeholder = "PIN de 6 dígitos",
-            keyboardType = KeyboardType.NumberPassword,
-            imeAction = ImeAction.Done,
-            visualTransformation = PasswordVisualTransformation()
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-        CapsuleButton(
-            text = "Entrar",
-            onClick = { onPinEntered(pin) },
-            enabled = pin.length == 6
-        )
-    }
-}
-
-@Composable
-private fun PinSetupView(
-    step: PinSetupStep,
-    onPinEntered: (String) -> Unit
-) {
-    var pin by remember { mutableStateOf("") }
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Teal)
-            .padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text(
-            text = if (step == PinSetupStep.CREATE) "Configure seu PIN" else "Confirme seu PIN",
-            style = MaterialTheme.typography.headlineSmall,
-            color = White
-        )
-        Spacer(modifier = Modifier.height(24.dp))
-        CapsuleTextField(
-            value = pin,
-            onValueChange = { if (it.length <= 6) pin = it },
-            placeholder = "PIN de 6 dígitos",
-            keyboardType = KeyboardType.NumberPassword,
-            imeAction = ImeAction.Done,
-            visualTransformation = PasswordVisualTransformation()
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-        CapsuleButton(
-            text = "Entrar",
-            onClick = { onPinEntered(pin) },
-            enabled = pin.length == 6
-        )
-    }
-}
-
-@Composable
-private fun EmailLoginView(
-    isRegistration: Boolean,
-    email: String,
-    password: String,
-    confirmPassword: String,
-    error: String?,
-    onEmailChange: (String) -> Unit,
-    onPasswordChange: (String) -> Unit,
-    onConfirmPasswordChange: (String) -> Unit,
-    onSubmit: () -> Unit,
-    onSkip: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Teal)
-            .padding(horizontal = 32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        ProfileIcon()
-
-        Spacer(modifier = Modifier.height(40.dp))
-
-        CapsuleTextField(
-            value = email,
-            onValueChange = onEmailChange,
-            placeholder = "Email",
-            keyboardType = KeyboardType.Email,
-            imeAction = ImeAction.Next,
-            isError = error != null
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        CapsuleTextField(
-            value = password,
-            onValueChange = onPasswordChange,
-            placeholder = "Senha",
-            keyboardType = KeyboardType.Password,
-            imeAction = if (isRegistration) ImeAction.Next else ImeAction.Done,
-            isError = error != null,
-            visualTransformation = PasswordVisualTransformation()
-        )
-
-        if (isRegistration) {
-            Spacer(modifier = Modifier.height(16.dp))
-            CapsuleTextField(
-                value = confirmPassword,
-                onValueChange = onConfirmPasswordChange,
-                placeholder = "Confirmar senha",
-                keyboardType = KeyboardType.Password,
-                imeAction = ImeAction.Done,
-                isError = error != null,
-                visualTransformation = PasswordVisualTransformation()
-            )
-        }
-
-        if (error != null) {
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = error,
-                style = MaterialTheme.typography.bodySmall,
-                color = Color(0xFFFFB4AB),
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        CapsuleButton(
-            text = if (isRegistration) "Criar Conta" else "Login",
-            onClick = onSubmit
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        SocialLoginRow()
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        TextButton(onClick = onSkip) {
-            Text(
-                if (isRegistration) "Pular" else "Usar PIN",
-                color = White.copy(alpha = 0.8f)
-            )
-        }
-    }
-}
-
-@Composable
-private fun LockedView(onUnlock: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Teal)
-            .padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text(
-            text = "App Bloqueado",
-            style = MaterialTheme.typography.headlineMedium,
-            color = Color(0xFFFFB4AB)
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-        Text(
-            text = "Muitas tentativas incorretas. Aguarde ou reinicie o app.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = White.copy(alpha = 0.8f),
-            textAlign = TextAlign.Center
-        )
-        Spacer(modifier = Modifier.height(24.dp))
-        CapsuleButton(text = "Desbloquear", onClick = onUnlock)
-    }
-}
-
-@Composable
-private fun ErrorView(message: String, onRetry: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Teal)
-            .padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text(
-            text = message,
-            style = MaterialTheme.typography.bodyLarge,
-            color = Color(0xFFFFB4AB),
-            textAlign = TextAlign.Center
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-        CapsuleButton(text = "Tentar novamente", onClick = onRetry)
-    }
-}
-
-@Composable
-private fun LoadingView() {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Teal),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(text = "Carregando...", style = MaterialTheme.typography.bodyLarge, color = White)
     }
 }

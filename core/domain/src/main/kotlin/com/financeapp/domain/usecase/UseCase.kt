@@ -3,7 +3,7 @@ package com.financeapp.domain.usecase
 import com.financeapp.common.model.Result
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.launch
 
 abstract class UseCase<in Params, out ResultType> {
     abstract suspend operator fun invoke(params: Params): Result<ResultType>
@@ -18,11 +18,11 @@ abstract class FlowUseCase<in Params, out ResultType> {
 }
 
 interface UseCaseHandler {
-    fun <T> executeUseCase(useCase: suspend () -> Result<T>): Result<T>
+    suspend fun <T> executeUseCase(useCase: suspend () -> Result<T>): Result<T>
 }
 
 class DefaultUseCaseHandler(private val scope: CoroutineScope) : UseCaseHandler {
-    override fun <T> executeUseCase(useCase: suspend () -> Result<T>): Result<T> {
-        return runBlocking { useCase() }
+    override suspend fun <T> executeUseCase(useCase: suspend () -> Result<T>): Result<T> {
+        return useCase()
     }
 }
