@@ -1,0 +1,235 @@
+build:
+  maxIssues: 50
+
+config:
+  validation: true
+  warningsAsErrors: false
+
+processors:
+  active: true
+
+console-reports:
+  active: true
+
+output-reports:
+  active: true
+
+comments:
+  active: true
+  CommentOverPrivateFunction:
+    active: false
+  CommentOverPrivateProperty:
+    active: false
+  EndOfSentenceFormat:
+    active: false
+  UndocumentedPublicClass:
+    active: false
+  UndocumentedPublicFunction:
+    active: false
+  UndocumentedPublicProperty:
+    active: false
+
+complexity:
+  active: true
+  ComplexCondition:
+    threshold: 4
+  ComplexInterface:
+    threshold: 10
+  LargeClass:
+    threshold: 600
+  LongMethod:
+    threshold: 60
+  LongParameterList:
+    functionThreshold: 6
+    constructorThreshold: 7
+  MethodOverloading:
+    active: false
+  NestedBlockDepth:
+    threshold: 4
+  TooManyFunctions:
+    thresholdInFiles: 15
+    thresholdInClasses: 15
+
+coroutines:
+  active: true
+  GlobalScope:
+    active: true
+  RedundantSuspendModifier:
+    active: true
+  SleepInsteadOfDelay:
+    active: true
+  SuspendFunSwallowedCancellation:
+    active: true
+
+exceptions:
+  active: true
+  ExceptionRaisedInUnexpectedLocation:
+    active: false
+  NotImplementedDeclaration:
+    active: false
+  ThrowingExceptionsWithoutMessageOrCause:
+    active: true
+  TooGenericExceptionCaught:
+    active: false
+  TooGenericExceptionThrown:
+    active: false
+
+naming:
+  active: true
+  BooleanPropertyNaming:
+    active: false
+  ClassNaming:
+    pattern: '[A-Z][a-zA-Z0-9]*'
+  ConstructorParameterNaming:
+    pattern: '[a-z][a-zA-Z0-9]*'
+  FunctionNaming:
+    pattern: '[a-z][a-zA-Z0-9]*'
+  FunctionParameterNaming:
+    pattern: '[a-z][a-zA-Z0-9]*'
+  InvalidPackageDeclaration:
+    rootPackage: com.financeapp
+  MemberNameEqualsClassName:
+    active: false
+  ObjectPropertyNaming:
+    pattern: '[a-z][a-zA-Z0-9]*'
+  PackageNaming:
+    pattern: '[a-z][a-zA-Z0-9]*(\.[a-z][a-zA-Z0-9]*)*'
+  TopLevelPropertyNaming:
+    pattern: '[A-Za-z][a-zA-Z0-9]*'
+  VariableNaming:
+    pattern: '[a-z][a-zA-Z0-9]*'
+
+performance:
+  active: true
+  ArrayPrimitive:
+    active: true
+  CouldBeSequence:
+    active: false
+  ForEachOnRange:
+    active: true
+  SpreadOperator:
+    active: true
+  UnnecessaryTemporaryInstantiation:
+    active: true
+
+potential-bugs:
+  active: true
+  CastToNullableType:
+    active: false
+  Deprecation:
+    active: true
+  DontDowncastCollectionType:
+    active: false
+  ExposedMember:
+    active: false
+  FloatLiteral:
+    active: false
+  IgnoredReturnValue:
+    active: true
+  ImplicitDefaultLocale:
+    active: true
+  InvalidRange:
+    active: true
+  LateinitUsage:
+    active: false
+  MissingPackageDeclaration:
+    active: false
+  NullableToStringCall:
+    active: true
+  UnconditionalJumpStatementInLoop:
+    active: false
+  UnnecessaryNotNullCheck:
+    active: true
+  UnnecessarySafeCall:
+    active: true
+  UnreachableCatchBlock:
+    active: true
+  UnreachableCode:
+    active: true
+  UnusedImport:
+    active: false
+  UnusedParameter:
+    active: false
+  UselessCallOnNotNull:
+    active: true
+
+style:
+  active: true
+  CanBeNonNullable:
+    active: false
+  DataClassContainsFunctions:
+    active: false
+  EqualsNullCall:
+    active: true
+  ExpressionBodySyntax:
+    active: false
+  ForbiddenComment:
+    active: true
+    comments:
+      - reason: 'Forbidden TODO comment'
+        value: 'TODO'
+      - reason: 'Forbidden FIXME comment'
+        value: 'FIXME'
+      - reason: 'Forbidden STOPSHIP comment'
+        value: 'STOPSHIP'
+  ForbiddenImport:
+    active: false
+  MagicNumber:
+    active: false
+  MandatoryBracesLoops:
+    active: false
+  MaxLineLength:
+    active: true
+    maxLineLength: 140
+  MayBeConst:
+    active: true
+  ModifierOrder:
+    active: true
+  NestedClassesVisibility:
+    active: false
+  NewLineAtEndOfFile:
+    active: true
+  OptionalAbstractKeyword:
+    active: true
+  OptionalUnit:
+    active: false
+  PreferToOverPairSyntax:
+    active: true
+  ProtectedMemberInFinalClass:
+    active: false
+  RedundantVisibilityModifierRule:
+    active: false
+  ReturnCount:
+    active: false
+  SpacingBetweenPackageAndImports:
+    active: false
+  ThrowsCount:
+    active: false
+  TrailingWhitespace:
+    active: false
+  UnnecessaryAnnotationUseSiteTarget:
+    active: false
+  UnnecessaryApply:
+    active: true
+  UnnecessaryFilter:
+    active: true
+  UnnecessaryLet:
+    active: false
+  UnnecessaryParentheses:
+    active: false
+  UntilInsteadOfRangeTo:
+    active: true
+  UnusedImports:
+    active: true
+  UseCheckOrError:
+    active: false
+  UseDataClass:
+    active: false
+  UseRequire:
+    active: false
+  UselessCallOnNotNull:
+    active: true
+  WildcardImport:
+    active: true
+    excludeImports:
+      - 'java.util.*'
